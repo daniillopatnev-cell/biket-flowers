@@ -733,7 +733,17 @@ const ORDER = ['mix', 'lilies', 'roses', 'tulips', 'peonies', 'daisies', 'sunflo
 const MIXPOOL = ['roses', 'roses', 'lilies', 'peonies', 'tulips', 'gerberas', 'hydrangeas', 'daisies', 'sunflowers', 'chrysanthemums', 'irises', 'poppies', 'callas'];
 
 /* ---------- bouquet model ---------- */
-let stems = [], blades = [], sparks = [], tint = [190, 92, 140], ribbon = '#ffd0e4', cur = 'lilies';
+let stems = [], blades = [], sparks = [], tint = [190, 92, 140], ribbon = '#ffd0e4', cur = 'lilies', ext = null;
+// size the bouquet so every flower fits between the top of the screen and the buttons
+function fit() {
+  if (!ext || !W) return;
+  const nav = document.getElementById('nv'), navH = (nav && nav.offsetHeight || 64) + 10, topM = 16;
+  const availW = W * .99, availH = H - navH - topM;
+  const hTot = -ext.top + .75 + .22, wTot = 2 * ext.side;
+  S = Math.max(80, Math.min(availW / wTot, availH / hTot, 1000));
+  const extra = Math.max(0, availH - hTot * S);
+  cx = W / 2; cyH = topM + extra * .85 + (-ext.top) * S; tieY = cyH + S * .75; baseY = tieY + S * .22;
+}
 function build(type) {
   rng = seeded((Math.random() * 1e9) | 0);
   const ty = TYPES[type];
@@ -776,6 +786,12 @@ function build(type) {
   });
   sparks = Array.from({ length: 18 }, () => ({ x: (rng() - .5) * 1.25, y: -.95 + rng() * 1.25, ph: rng() * TAU, sp: .8 + rng() * 1.4, s: .5 + rng() * .8 }));
   tint = ty.smoke; ribbon = ty.rib;
+  let top = -.2, side = .3;
+  for (const st of stems) {
+    const rr = st.T.along ? (st.T.arch ? .3 : .22) : st.R * (st.bud ? 1.05 : 1);
+    top = Math.min(top, st.hy - rr); side = Math.max(side, Math.abs(st.hx) + (st.T.along ? .2 : st.R * .8));
+  }
+  ext = { top, side }; fit();
 }
 
 /* ---------- canvas setup ---------- */
@@ -858,7 +874,7 @@ function resize() {
   scene.width = cols * SS; scene.height = rows * SS;
   smoke.width = Math.ceil(cols / 2); smoke.height = Math.ceil(rows / 2); sImg = mx.createImageData(smoke.width, smoke.height);
   if (prog) { gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(uRes, cv.width, cv.height); gl.uniform2f(uGrid, cols, rows); buildGlyphs(); gl.uniform1f(uN, NG); }
-  S = Math.min(W * 1.0, H * .64); cx = W / 2; baseY = H * .99; tieY = baseY - S * .55; cyH = tieY - S * .75;
+  S = Math.min(W * 1.0, H * .64); cx = W / 2; baseY = H * .99; tieY = baseY - S * .55; cyH = tieY - S * .75; fit();
 }
 
 /* ---------- smoke ---------- */
